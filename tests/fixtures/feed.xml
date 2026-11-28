@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Test feed</title>
+<item><title>ECB keeps rates unchanged &amp; signals patience</title><link>https://example.com/ecb-rates?utm_source=rss</link>
+<description><![CDATA[<p>The European Central Bank held its deposit rate at 2%.</p>]]></description>
+<pubDate>Sat, 28 Nov 2026 08:00:00 GMT</pubDate></item>
+<item><title>Opinion: Why the ECB should cut</title><link>https://example.com/opinion/ecb-cut</link>
+<description>A columnist argues for a cut.</description><pubDate>Sat, 28 Nov 2026 07:00:00 GMT</pubDate></item>
+<item><title>Old news</title><link>https://example.com/old</link><pubDate>Mon, 02 Nov 2026 07:00:00 GMT</pubDate></item>
+</channel></rss>

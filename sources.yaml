@@ -1,0 +1,248 @@
+# h24finance — whitelist delle fonti
+#
+# Ogni fonte ha:
+#   id          identificativo breve, unico (minuscole, trattini)
+#   name        nome mostrato nell'app
+#   feed_url    feed RSS/Atom ufficiale (lascia vuoto se non esiste)
+#   fallback    query Google News RSS usata se il feed manca o è morto
+#               (es. "site:reuters.com business"). Facoltativo.
+#   category    finance_intl | italy | swiss_europe | startup_vc | institutional
+#   tier        1 = massima affidabilità (agenzie, banche centrali), 2 = testate primarie, 3 = specializzate
+#   language    en | it | de | fr
+#   paywall     true = usiamo SOLO titolo, abstract del feed e link (mai il testo dell'articolo)
+#   full_text   true = per fonti gratuite, leggiamo il testo completo per riassunti migliori
+#   enabled     false per disattivare una fonte senza cancellarla
+#
+# Dopo aver modificato questo file, l'ingestion successiva lo sincronizza nel database.
+# Per controllare quali feed funzionano: pagina "Fonti" nell'app, oppure `npm run check-feeds`.
+
+sources:
+  # --- Finanza e business internazionale ---
+  - id: reuters
+    name: Reuters
+    feed_url: ""            # Reuters ha chiuso i feed RSS pubblici
+    fallback: "site:reuters.com business OR markets"
+    category: finance_intl
+    tier: 1
+    language: en
+    paywall: true
+  - id: bloomberg
+    name: Bloomberg
+    feed_url: https://feeds.bloomberg.com/markets/news.rss
+    fallback: "site:bloomberg.com markets"
+    category: finance_intl
+    tier: 1
+    language: en
+    paywall: true
+  - id: ft
+    name: Financial Times
+    feed_url: https://www.ft.com/markets?format=rss
+    fallback: "site:ft.com markets"
+    category: finance_intl
+    tier: 1
+    language: en
+    paywall: true
+  - id: wsj
+    name: Wall Street Journal
+    feed_url: https://feeds.a.dj.com/rss/RSSMarketsMain.xml
+    fallback: "site:wsj.com markets"
+    category: finance_intl
+    tier: 1
+    language: en
+    paywall: true
+  - id: economist
+    name: The Economist
+    feed_url: https://www.economist.com/finance-and-economics/rss.xml
+    fallback: "site:economist.com finance"
+    category: finance_intl
+    tier: 2
+    language: en
+    paywall: true
+  - id: cnbc
+    name: CNBC
+    feed_url: https://www.cnbc.com/id/10001147/device/rss/rss.html
+    fallback: "site:cnbc.com markets"
+    category: finance_intl
+    tier: 2
+    language: en
+    paywall: false
+    full_text: true
+
+  # --- Italia ---
+  - id: sole24ore
+    name: Il Sole 24 Ore
+    feed_url: https://www.ilsole24ore.com/rss/finanza.xml
+    fallback: "site:ilsole24ore.com finanza"
+    category: italy
+    tier: 2
+    language: it
+    paywall: true
+  - id: milanofinanza
+    name: Milano Finanza
+    feed_url: ""
+    fallback: "site:milanofinanza.it"
+    category: italy
+    tier: 2
+    language: it
+    paywall: true
+  - id: corriere-economia
+    name: Corriere Economia
+    feed_url: https://xml2.corriereobjects.it/rss/economia.xml
+    fallback: "site:corriere.it economia"
+    category: italy
+    tier: 2
+    language: it
+    paywall: true
+
+  # --- Svizzera ed Europa ---
+  - id: finews
+    name: finews.ch
+    feed_url: https://www.finews.ch/news?format=feed&type=rss
+    fallback: "site:finews.ch"
+    category: swiss_europe
+    tier: 2
+    language: de
+    paywall: false
+    full_text: true
+  - id: nzz
+    name: NZZ
+    feed_url: https://www.nzz.ch/wirtschaft.rss
+    fallback: "site:nzz.ch wirtschaft"
+    category: swiss_europe
+    tier: 2
+    language: de
+    paywall: true
+  - id: handelsblatt
+    name: Handelsblatt
+    feed_url: https://www.handelsblatt.com/contentexport/feed/finanzen
+    fallback: "site:handelsblatt.com finanzen"
+    category: swiss_europe
+    tier: 2
+    language: de
+    paywall: true
+
+  # --- Startup e VC ---
+  - id: techcrunch
+    name: TechCrunch
+    feed_url: https://techcrunch.com/category/venture/feed/
+    fallback: "site:techcrunch.com venture"
+    category: startup_vc
+    tier: 3
+    language: en
+    paywall: false
+    full_text: true
+  - id: sifted
+    name: Sifted
+    feed_url: https://sifted.eu/feed
+    fallback: "site:sifted.eu"
+    category: startup_vc
+    tier: 3
+    language: en
+    paywall: true
+  - id: crunchbase-news
+    name: Crunchbase News
+    feed_url: https://news.crunchbase.com/feed/
+    fallback: "site:news.crunchbase.com"
+    category: startup_vc
+    tier: 3
+    language: en
+    paywall: false
+    full_text: true
+  - id: startupitalia
+    name: StartupItalia
+    feed_url: https://startupitalia.eu/feed
+    fallback: "site:startupitalia.eu"
+    category: startup_vc
+    tier: 3
+    language: it
+    paywall: false
+    full_text: true
+  - id: economyup
+    name: EconomyUp
+    feed_url: https://www.economyup.it/feed/
+    fallback: "site:economyup.it"
+    category: startup_vc
+    tier: 3
+    language: it
+    paywall: false
+    full_text: true
+
+  # --- Fonti primarie istituzionali ---
+  - id: ecb
+    name: BCE
+    feed_url: https://www.ecb.europa.eu/rss/press.html
+    fallback: "site:ecb.europa.eu press"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: fed
+    name: Federal Reserve
+    feed_url: https://www.federalreserve.gov/feeds/press_all.xml
+    fallback: "site:federalreserve.gov"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: bancaditalia
+    name: Banca d'Italia
+    feed_url: ""
+    fallback: "site:bancaditalia.it"
+    category: institutional
+    tier: 1
+    language: it
+    paywall: false
+  - id: snb
+    name: BNS / SNB
+    feed_url: https://www.snb.ch/public/en/rss/pressrel
+    fallback: "site:snb.ch"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: eurostat
+    name: Eurostat
+    feed_url: ""
+    fallback: "eurostat site:ec.europa.eu"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+  - id: istat
+    name: ISTAT
+    feed_url: https://www.istat.it/feed/
+    fallback: "site:istat.it"
+    category: institutional
+    tier: 1
+    language: it
+    paywall: false
+    full_text: true
+  - id: imf
+    name: FMI / IMF
+    feed_url: https://www.imf.org/en/News/rss?language=eng
+    fallback: "site:imf.org news"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: bis
+    name: BIS
+    feed_url: https://www.bis.org/doclist/all_pressrels.rss
+    fallback: "site:bis.org"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: oecd
+    name: OCSE / OECD
+    feed_url: ""
+    fallback: "site:oecd.org"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
