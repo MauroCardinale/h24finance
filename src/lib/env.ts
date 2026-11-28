@@ -1,7 +1,7 @@
 /** Reads configuration from environment variables (see .env.example). */
 
 function required(name: string): string {
-  const v = process.env[name];
+  const v = process.env[name]?.trim();
   if (!v) throw new Error(`Missing environment variable ${name} (see .env.example)`);
   return v;
 }
