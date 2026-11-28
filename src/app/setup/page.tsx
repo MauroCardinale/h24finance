@@ -3,8 +3,8 @@ export const dynamic = "force-dynamic";
 const VARS: { name: string; hint: string; check?: (v: string) => string | null }[] = [
   {
     name: "NEXT_PUBLIC_SUPABASE_URL",
-    hint: "Supabase → Project Settings → API → Project URL",
-    check: (v) => (/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(v) ? null : "should look like https://xxxx.supabase.co"),
+    hint: "Supabase → Project Settings → Data API → Project URL (only https://xxxx.supabase.co, nothing after .co)",
+    check: (v) => (/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(v) ? null : "should be exactly https://xxxx.supabase.co"),
   },
   {
     name: "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -14,7 +14,7 @@ const VARS: { name: string; hint: string; check?: (v: string) => string | null }
     name: "SUPABASE_SERVICE_ROLE_KEY",
     hint: "Supabase → Project Settings → API → service_role / secret key",
   },
-  { name: "GEMINI_API_KEY", hint: "aistudio.google.com/apikey", check: (v) => (v.startsWith("AIza") ? null : "usually starts with AIza") },
+  { name: "GEMINI_API_KEY", hint: "aistudio.google.com/apikey", check: (v) => (v.length >= 20 && !/\s/.test(v) ? null : "looks incomplete") },
   { name: "CRON_SECRET", hint: "a long random password you choose", check: (v) => (v.length >= 20 ? null : "too short") },
   { name: "ALLOWED_EMAILS", hint: "your email address", check: (v) => (v.includes("@") ? null : "should contain an email") },
 ];
