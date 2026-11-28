@@ -47,7 +47,7 @@ Ti servono quattro account gratuiti. Usa la stessa email ovunque; su Vercel e Su
 3. Aspetta 1-2 minuti che il progetto sia pronto.
 4. Menu a sinistra → **SQL Editor** → **New query**. Apri il file [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) qui su GitHub, copia tutto, incollalo e premi **Run**. Deve comparire "Success".
 5. Menu → **Project Settings** → **API** (o **API Keys**). Copia in un posto sicuro:
-   - **Project URL** → sarà `NEXT_PUBLIC_SUPABASE_URL`
+   - **Project URL** (solo `https://xxxx.supabase.co`, senza `/rest/v1/`) → sarà `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public** key → sarà `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - **service_role** key (clicca "Reveal") → sarà `SUPABASE_SERVICE_ROLE_KEY`. ⚠️ Questa è segreta: non condividerla mai.
 
@@ -76,6 +76,8 @@ Genera una password lunga e casuale (almeno 32 caratteri, solo lettere e numeri)
    | `GEMINI_API_KEY` | dal passo 2 |
    | `CRON_SECRET` | dal passo 3 |
    | `ALLOWED_EMAILS` | la tua email (quella con cui farai login) |
+
+   ⚠️ Tipo della variabile: le due che iniziano con `NEXT_PUBLIC_` vanno create come **Config** (non Secret), perché sono pubbliche per natura. Le altre quattro come **Secret**.
 
 4. **Deploy**. Dopo 1-2 minuti avrai un indirizzo tipo `https://h24finance-xxxx.vercel.app`. Copialo.
 
