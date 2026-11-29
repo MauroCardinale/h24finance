@@ -5,6 +5,8 @@ import { adminDb } from "@/lib/supabase/admin";
 import { generateBrief } from "@/lib/brief/generate";
 import { parseBriefRequest, snapWindow } from "@/lib/brief/parse-request";
 import { CATEGORIES } from "@/lib/types";
+import { runIngestion } from "@/lib/pipeline/ingest";
+import { minutesSinceLastIngest, QUICK_INGEST, REFRESH_AFTER_MINUTES } from "@/lib/pipeline/freshness";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -48,9 +50,25 @@ export async function POST(req: Request) {
   const hit = (cached ?? []).find(Boolean);
   if (hit && categories.length === 0) return NextResponse.json({ id: hit.id, cached: true });
 
+  // News older than 30 minutes? Collect the latest first (light run, ~30-60 s).
+  // If collecting fails we still write the brief from what we have.
+  let refreshed = false;
+  try {
+    const age = await minutesSinceLastIngest();
+    if (age === null || age > REFRESH_AFTER_MINUTES) {
+      // Wait at most 90 s for the collection, so the brief still fits in Vercel's 5-minute limit.
+      refreshed = await Promise.race([
+        runIngestion(new Date(), QUICK_INGEST).then(() => true),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 90_000)),
+      ]);
+    }
+  } catch {
+    refreshed = false;
+  }
+
   try {
     const { id } = await generateBrief({ kind, userId: user.id, language, windowHours, categories, topic });
-    return NextResponse.json({ id, cached: false });
+    return NextResponse.json({ id, cached: false, refreshed });
   } catch (err) {
     const msg = String((err as Error)?.message ?? err);
     const rateLimited = /429|RESOURCE_EXHAUSTED/i.test(msg);

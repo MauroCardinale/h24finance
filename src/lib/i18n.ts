@@ -31,7 +31,7 @@ const dict = {
   lastHours: { en: "Last", it: "Ultime" },
   hours: { en: "hours", it: "ore" },
   generate: { en: "Generate brief", it: "Genera brief" },
-  generating: { en: "Writing your brief… (usually under a minute, up to 3 if Gemini is busy)", it: "Sto scrivendo il brief… (di solito meno di un minuto, fino a 3 se Gemini è sovraccarico)" },
+  generating: { en: "Collecting the latest news and writing your brief… (1-2 minutes, up to 4 if Gemini is busy)", it: "Raccolgo le ultime notizie e scrivo il brief… (1-2 minuti, fino a 4 se Gemini è sovraccarico)" },
   askPlaceholder: { en: 'e.g. "brief on ECB" or "what happened in the last 6 hours?"', it: 'es. "brief su BCE" o "cosa è successo nelle ultime 6 ore?"' },
   allCategories: { en: "All", it: "Tutte" },
   empty: { en: "No stories found in this window. Try a longer window, or check that ingestion is running (Sources page).", it: "Nessuna notizia in questa finestra. Prova una finestra più lunga o controlla che la raccolta funzioni (pagina Fonti)." },

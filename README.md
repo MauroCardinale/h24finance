@@ -96,7 +96,14 @@ Il login via email di Supabase gratuito manda solo poche email all'ora, quindi c
    Se la tua email è già nella lista (da un tentativo con il link), eliminala prima (tre puntini → **Delete user**) e poi ricreala così.
 3. Nella pagina di login dell'app scegli **Password** ed entra.
 
-### 6. Supabase: accendi le sveglie automatiche
+### 6. Sveglie automatiche
+
+**Già attiva, senza fare nulla:** Vercel (piano gratuito) chiama l'app una volta al giorno, vedi [`vercel.json`](vercel.json):
+raccolta notizie verso le 06:00-07:00 ora italiana, brief mattutino verso le 07:00-08:00 (Vercel sul piano gratuito può partire in qualsiasi momento dell'ora indicata; d'estate un'ora più tardi).
+Inoltre, quando premi **Generate brief**, se l'ultima raccolta ha più di 30 minuti l'app raccoglie prima le notizie nuove.
+
+**Facoltativo, per raccogliere ogni 30 minuti** (così non si perde nessuna notizia della notte) e avere il brief puntuale all'orario scelto: attiva anche le sveglie di Supabase.
+
 
 1. Supabase → **SQL Editor** → **New query**. Incolla queste due righe, sostituendo i valori, e premi **Run**:
 

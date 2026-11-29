@@ -80,7 +80,14 @@ function embeddingText(a: NormalizedArticle & { full_text?: string | null }): st
   return [a.title, a.abstract ?? "", (a.full_text ?? "").slice(0, 600)].join("\n").slice(0, 2000);
 }
 
-export async function runIngestion(now = new Date()): Promise<IngestReport> {
+export interface IngestOptions {
+  /** Max new articles to embed (default MAX_ARTICLES_PER_RUN). 90 or less = no 1-minute embedding pause. */
+  maxArticles?: number;
+  /** Max stories to classify (default 60). */
+  maxClassify?: number;
+}
+
+export async function runIngestion(now = new Date(), opts: IngestOptions = {}): Promise<IngestReport> {
   const db = adminDb();
   const { data: run } = await db.from("ingestion_runs").insert({}).select("id").single();
 
@@ -105,7 +112,7 @@ export async function runIngestion(now = new Date()): Promise<IngestReport> {
       .sort((x, y) =>
         y.published_at.localeCompare(x.published_at) ||
         (byId.get(x.source_id)?.tier ?? 3) - (byId.get(y.source_id)?.tier ?? 3))
-      .slice(0, env.maxArticlesPerRun());
+      .slice(0, opts.maxArticles ?? env.maxArticlesPerRun());
 
     // 4. Full text, only for free sources that allow it
     const fullTextTargets = fresh.filter((a) => byId.get(a.source_id)?.full_text).slice(0, env.maxFullTextPerRun());
@@ -191,7 +198,7 @@ export async function runIngestion(now = new Date()): Promise<IngestReport> {
     }
 
     // 10. Classify stories that need it
-    const classified = await classifyPending(byId);
+    const classified = await classifyPending(byId, opts.maxClassify ?? MAX_CLASSIFY_PER_RUN);
 
     // 11. Re-rank recent stories
     await rerankRecent(now);
@@ -251,14 +258,14 @@ async function refreshStoryStats(storyIds: number[], sources: Map<string, Source
   }
 }
 
-async function classifyPending(sources: Map<string, SourceConfig>): Promise<number> {
+async function classifyPending(sources: Map<string, SourceConfig>, max: number): Promise<number> {
   const db = adminDb();
   const { data: pending } = await db
     .from("stories")
     .select("id")
     .eq("needs_classification", true)
     .order("last_seen_at", { ascending: false })
-    .limit(MAX_CLASSIFY_PER_RUN);
+    .limit(max);
   const ids = (pending ?? []).map((p) => p.id as number);
   if (ids.length === 0) return 0;
 
