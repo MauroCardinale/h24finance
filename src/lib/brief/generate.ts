@@ -1,6 +1,5 @@
 import { adminDb } from "@/lib/supabase/admin";
-import { embedTexts, generateJson } from "@/lib/llm";
-import { env } from "@/lib/env";
+import { activeModel, embedTexts, generateJson } from "@/lib/llm";
 import { cosine, parseVector } from "@/lib/pipeline/cluster";
 import { CATEGORIES, CATEGORY_LABELS, type Category, type Language } from "@/lib/types";
 import type { BriefContent, BriefKind, Citation, LlmBrief } from "@/lib/brief/types";
@@ -217,7 +216,7 @@ export async function generateBrief(opts: BriefOptions): Promise<{ id: number; c
     content,
     plain_text: plainText(content),
     story_ids: [...content.top, ...content.sections.flatMap((s) => s.items)].map((i) => i.story_id),
-    model: env.smartModel(),
+    model: await activeModel("smart"),
     local_date: opts.localDate ?? null,
   };
   const { data, error } = await db.from("briefs").insert(row).select("id").single();

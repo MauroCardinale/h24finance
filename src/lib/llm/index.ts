@@ -95,18 +95,31 @@ async function discoverModel(kind: "fast" | "smart", errorMsg: string): Promise<
   return hint ?? null;
 }
 
-function currentModel(kind: "fast" | "smart"): string {
-  return resolved[kind] ?? (kind === "fast" ? env.fastModel() : env.smartModel());
+const FALLBACK = { fast: "gemini-3.8-flash-lite", smart: "gemini-3.8-flash" } as const;
+
+/** "auto" (the default) = always the newest Flash / Flash-Lite model Google offers to this key. */
+async function currentModel(kind: "fast" | "smart"): Promise<string> {
+  if (resolved[kind]) return resolved[kind]!;
+  const configured = kind === "fast" ? env.fastModel() : env.smartModel();
+  if (configured !== "auto") return configured;
+  resolved[kind] = (await discoverModel(kind, "")) ?? FALLBACK[kind];
+  return resolved[kind]!;
+}
+
+/** The model actually in use (for the brief's footer and the usage log). */
+export async function activeModel(kind: "fast" | "smart"): Promise<string> {
+  return currentModel(kind);
 }
 
 export async function generateJson<T>(req: LlmJsonRequest): Promise<T> {
+  const model = await currentModel(req.model);
   try {
-    return await generateJsonWith<T>(req, currentModel(req.model));
+    return await generateJsonWith<T>(req, model);
   } catch (err) {
     const msg = String((err as Error)?.message ?? err);
     if (!isRetiredModelError(msg)) throw err;
     const replacement = await discoverModel(req.model, msg);
-    if (!replacement || replacement === currentModel(req.model)) throw err;
+    if (!replacement || replacement === model) throw err;
     resolved[req.model] = replacement;
     return generateJsonWith<T>(req, replacement);
   }
