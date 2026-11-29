@@ -18,7 +18,7 @@ export interface BriefOptions {
   weekend?: boolean;
 }
 
-const MAX_ARTICLES_PER_STORY = 4;
+const MAX_ARTICLES_PER_STORY = 3;
 
 interface StoryRowLite {
   id: number;
@@ -39,7 +39,7 @@ async function selectStories(opts: BriefOptions): Promise<StoryRowLite[]> {
   const db = adminDb();
   const now = opts.now ?? new Date();
   const since = new Date(now.getTime() - opts.windowHours * 3600_000).toISOString();
-  const limit = opts.kind === "morning" ? 30 : 18;
+  const limit = opts.kind === "morning" ? 25 : 15;
 
   let q = db
     .from("stories")
@@ -110,7 +110,7 @@ async function loadCitations(storyIds: number[]) {
         tier: s?.tier ?? 3,
       },
       // Paywalled sources: only title + feed abstract, never full text.
-      text: paywall ? a.abstract ?? "" : (a.full_text ?? a.abstract ?? "").slice(0, 1500),
+      text: paywall ? a.abstract ?? "" : (a.full_text ?? a.abstract ?? "").slice(0, 700),
       opinion: a.is_opinion,
     });
     byStory.set(a.story_id, list);

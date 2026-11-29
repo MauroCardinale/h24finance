@@ -26,7 +26,18 @@ export function OnDemandPanel({ defaultLanguage }: { defaultLanguage: Language }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ windowHours, categories, language: lang, text: text || undefined }),
       });
-      const data = await res.json();
+      const raw = await res.text();
+      let data: { id?: number; error?: string; detail?: string } = {};
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        setError(
+          res.status === 504 || /timeout/i.test(raw)
+            ? lang === "it" ? "Il brief ha impiegato troppo tempo. Riprova con una finestra più corta." : "The brief took too long. Try a shorter window."
+            : `${lang === "it" ? "Errore del server" : "Server error"} (HTTP ${res.status}).`,
+        );
+        return;
+      }
       if (!res.ok) {
         setError(
           data.error === "rate_limited"

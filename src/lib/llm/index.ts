@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type ThinkingLevel } from "@google/genai";
 import { env, EMBEDDING_DIM } from "@/lib/env";
 import { logLlmUsage } from "@/lib/llm/usage";
 
@@ -125,9 +125,12 @@ export async function generateJson<T>(req: LlmJsonRequest): Promise<T> {
   }
 }
 
+/** Models that rejected the thinking setting: we stop sending it to them. */
+const noThinking = new Set<string>();
+
 async function generateJsonWith<T>(req: LlmJsonRequest, model: string): Promise<T> {
-  try {
-    const res = await withRetry(() =>
+  const call = (withThinking: boolean) =>
+    withRetry(() =>
       client().models.generateContent({
         model,
         contents: req.prompt,
@@ -136,9 +139,23 @@ async function generateJsonWith<T>(req: LlmJsonRequest, model: string): Promise<
           responseMimeType: "application/json",
           responseJsonSchema: req.schema,
           temperature: req.temperature ?? 0.2,
+          // Little "thinking": our tasks are summarising given text, and it keeps answers fast.
+          ...(withThinking
+            ? { thinkingConfig: { thinkingLevel: (req.model === "fast" ? "MINIMAL" : "LOW") as ThinkingLevel } }
+            : {}),
         },
       }),
     );
+  try {
+    let res;
+    try {
+      res = await call(!noThinking.has(model));
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err);
+      if (noThinking.has(model) || !/thinking/i.test(msg) || !/400|INVALID_ARGUMENT/i.test(msg)) throw err;
+      noThinking.add(model);
+      res = await call(false);
+    }
     await logLlmUsage({
       provider: "gemini",
       model,
