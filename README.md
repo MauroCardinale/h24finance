@@ -93,7 +93,7 @@ Il login via email di Supabase gratuito manda solo poche email all'ora, quindi c
 
 1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**.
 2. Inserisci la tua email (la stessa di `ALLOWED_EMAILS`) e una password, spunta **Auto Confirm User** → **Create user**.
-   Se l'utente esiste già (da un tentativo con il link), aprilo → **Reset password** non serve: usa i tre puntini → **Send password recovery** oppure eliminalo e ricrealo.
+   Se la tua email è già nella lista (da un tentativo con il link), eliminala prima (tre puntini → **Delete user**) e poi ricreala così.
 3. Nella pagina di login dell'app scegli **Password** ed entra.
 
 ### 6. Supabase: accendi le sveglie automatiche
