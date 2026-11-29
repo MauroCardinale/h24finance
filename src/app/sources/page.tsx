@@ -20,7 +20,7 @@ export default async function SourcesPage() {
   const [{ data: sources }, { data: runs }, { data: usage }] = await Promise.all([
     db.from("sources").select("*").order("category").order("tier"),
     db.from("ingestion_runs").select("*").order("started_at", { ascending: false }).limit(5),
-    db.from("llm_usage").select("ok, purpose").gte("at", new Date(Date.now() - 86400_000).toISOString()),
+    db.from("llm_usage").select("ok, purpose, model, error, at").gte("at", new Date(Date.now() - 86400_000).toISOString()).order("at", { ascending: false }),
   ]);
   const calls = usage?.length ?? 0;
   const failures = usage?.filter((u) => !u.ok).length ?? 0;
@@ -73,6 +73,16 @@ export default async function SourcesPage() {
 
       <h2 className="mt-8 text-xs font-semibold uppercase tracking-wider text-muted">AI usage, last 24h</h2>
       <p className="mt-1 text-sm">{calls} calls{failures ? `, ${failures} failed (often free-tier rate limits; retried next run)` : ""}.</p>
+      {failures > 0 && (
+        <ul className="mt-2 space-y-1 text-xs text-muted">
+          {usage!.filter((u) => !u.ok).slice(0, 8).map((u, i) => (
+            <li key={i} className="break-words">
+              {new Date(u.at as string).toLocaleString("it-IT", { timeZone: settings.timezone })} · {u.purpose} · {u.model}:{" "}
+              {String(u.error ?? "").slice(0, 300)}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
