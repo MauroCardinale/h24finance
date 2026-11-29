@@ -45,7 +45,7 @@ Ti servono quattro account gratuiti. Usa la stessa email ovunque; su Vercel e Su
 1. Vai su [supabase.com](https://supabase.com) → **Start your project** → entra con GitHub.
 2. **New project**: nome `h24finance`, scegli una password per il database (salvala), regione **Central EU (Frankfurt)**. Piano **Free**.
 3. Aspetta 1-2 minuti che il progetto sia pronto.
-4. Menu a sinistra → **SQL Editor** → **New query**. Apri il file [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) qui su GitHub, copia tutto, incollalo e premi **Run**. Deve comparire "Success".
+4. Menu a sinistra → **SQL Editor** → **New query**. Apri il file [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) qui su GitHub, copia tutto, incollalo e premi **Run**. Deve comparire "Success". Poi fai lo stesso con [`supabase/migrations/0003_grants.sql`](supabase/migrations/0003_grants.sql) (dà al server dell'app il permesso di usare le tabelle).
 5. Menu → **Project Settings** → **API** (o **API Keys**). Copia in un posto sicuro:
    - **Project URL** (solo `https://xxxx.supabase.co`, senza `/rest/v1/`) → sarà `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public** key → sarà `NEXT_PUBLIC_SUPABASE_ANON_KEY`
