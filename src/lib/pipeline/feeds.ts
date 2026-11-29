@@ -4,7 +4,7 @@ import { googleNewsUrl } from "@/lib/pipeline/sources";
 import { normalizeItem, type RawFeedItem } from "@/lib/pipeline/normalize";
 
 const parser = new Parser();
-const USER_AGENT = "h24finance/1.0 (personal news reader; RSS)";
+const USER_AGENT = "Mozilla/5.0 (compatible; h24finance/1.0; personal RSS reader)";
 
 export async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
   const res = await fetch(url, {

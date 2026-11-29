@@ -49,3 +49,15 @@ describe("normalization", () => {
     expect(b?.is_opinion).toBe(true);
   });
 });
+
+describe("odd feed formats", () => {
+  it("handles fields given as objects or arrays (e.g. Il Sole 24 Ore)", () => {
+    const weird = Object.assign(Object.create(null), { _: "Mercati", $: { domain: "x" } });
+    const a = normalizeItem(
+      { title: { _: "Borsa: Milano chiude in rialzo" }, link: ["https://e.com/a"], isoDate: "2026-11-28T08:00:00Z", categories: [weird] },
+      source, { viaGoogleNews: false, now },
+    );
+    expect(a?.title).toBe("Borsa: Milano chiude in rialzo");
+    expect(a?.url).toBe("https://e.com/a");
+  });
+});

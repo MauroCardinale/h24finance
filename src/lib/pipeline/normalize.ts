@@ -27,8 +27,24 @@ const ENTITIES: Record<string, string> = {
   "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " ",
 };
 
+/** Some feeds give fields as objects ({ _: "text", $: {...} }) or arrays: turn them into plain text. */
+export function asText(v: unknown): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map(asText).filter(Boolean).join(" ");
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if ("_" in o) return asText(o._);
+    if ("#text" in o) return asText(o["#text"]);
+    if ("$" in o && typeof o.$ === "object" && o.$ && "href" in (o.$ as object)) return asText((o.$ as Record<string, unknown>).href);
+  }
+  return "";
+}
+
 /** Strips HTML tags and entities, collapses whitespace. */
-export function cleanText(html: string | null | undefined): string {
+export function cleanText(input: unknown): string {
+  const html = asText(input);
   if (!html) return "";
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -50,23 +66,23 @@ export function truncate(s: string, max: number): string {
 const OPINION_HINTS =
   /\b(opinion|op-ed|commentary|editorial|column|lex|analysis:|opinione|editoriale|commento|kommentar|meinung)\b/i;
 
-export function looksLikeOpinion(title: string, link: string, categories: string[] = []): boolean {
+export function looksLikeOpinion(title: string, link: string, categories: unknown[] = []): boolean {
   if (OPINION_HINTS.test(title)) return true;
   if (/\/(opinion|opinions|commentary|editorial|commenti|meinung|kommentar)\//i.test(link)) return true;
-  return categories.some((c) => OPINION_HINTS.test(c));
+  return categories.some((c) => OPINION_HINTS.test(asText(c)));
 }
 
 export interface RawFeedItem {
-  title?: string;
-  link?: string;
-  contentSnippet?: string;
-  content?: string;
-  summary?: string;
-  isoDate?: string;
-  pubDate?: string;
-  creator?: string;
-  author?: string;
-  categories?: string[];
+  title?: unknown;
+  link?: unknown;
+  contentSnippet?: unknown;
+  content?: unknown;
+  summary?: unknown;
+  isoDate?: unknown;
+  pubDate?: unknown;
+  creator?: unknown;
+  author?: unknown;
+  categories?: unknown[];
 }
 
 /**
@@ -81,13 +97,13 @@ export function normalizeItem(
   const now = opts.now ?? new Date();
   const maxAge = opts.maxAgeHours ?? 72;
   let title = cleanText(item.title);
-  const link = item.link?.trim();
+  const link = asText(item.link).trim();
   if (!title || !link) return null;
 
   // Google News appends " - Source Name" to titles.
   if (opts.viaGoogleNews) title = title.replace(/\s+[-–]\s+[^-–]+$/, "").trim();
 
-  const dateStr = item.isoDate || item.pubDate;
+  const dateStr = asText(item.isoDate) || asText(item.pubDate);
   const published = dateStr ? new Date(dateStr) : now;
   if (Number.isNaN(published.getTime())) return null;
   if (published.getTime() > now.getTime() + 60 * 60 * 1000) return null; // bogus future date
@@ -106,8 +122,8 @@ export function normalizeItem(
     title: truncate(title, 300),
     abstract,
     language: source.language,
-    author: item.creator || item.author || null,
+    author: cleanText(item.creator) || cleanText(item.author) || null,
     published_at: published.toISOString(),
-    is_opinion: looksLikeOpinion(title, link, item.categories ?? []),
+    is_opinion: looksLikeOpinion(title, link, Array.isArray(item.categories) ? item.categories : []),
   };
 }

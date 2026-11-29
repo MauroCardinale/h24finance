@@ -28,6 +28,8 @@ export const env = {
 
   /** Cosine similarity above which two articles are the same story. */
   clusterThreshold: () => Number(process.env.CLUSTER_THRESHOLD || "0.86"),
+  /** Max new articles processed per run (free-tier embedding limit); the rest wait for the next run. */
+  maxArticlesPerRun: () => Number(process.env.MAX_ARTICLES_PER_RUN || "170"),
   /** Max number of full-text page fetches per ingestion run. */
   maxFullTextPerRun: () => Number(process.env.MAX_FULLTEXT_PER_RUN || "25"),
 };

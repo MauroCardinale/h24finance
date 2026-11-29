@@ -14,7 +14,12 @@ export function AdminActions() {
     try {
       const res = await fetch(path, { method: "POST" });
       const data = await res.json();
-      if (!res.ok || data.ok === false) setMsg(`Error: ${data.error ?? res.status}`);
+      if (!res.ok || data.ok === false) {
+        const err = String(data.error ?? res.status);
+        setMsg(/429|RESOURCE_EXHAUSTED|quota/i.test(err)
+          ? "Gemini free-tier limit reached for this minute. Wait 1 minute and press again: what was saved is kept."
+          : `Error: ${err.slice(0, 300)}`);
+      }
       else if ("newArticles" in data)
         setMsg(`Done: ${data.newArticles} new articles, ${data.newStories} new stories, ${data.classified} classified.`);
       else setMsg("Feed check complete.");

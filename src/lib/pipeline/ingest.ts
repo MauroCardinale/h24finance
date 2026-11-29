@@ -99,9 +99,13 @@ export async function runIngestion(now = new Date()): Promise<IngestReport> {
     const batch = new Map<string, NormalizedArticle>();
     for (const r of results) for (const a of r.articles) if (!batch.has(a.url_hash)) batch.set(a.url_hash, a);
     const known = await existingHashes([...batch.keys()]);
-    const fresh: (NormalizedArticle & { full_text?: string | null })[] = [...batch.values()].filter(
-      (a) => !known.has(a.url_hash),
-    );
+    // Newest first, best tier first on ties; the backlog is picked up by the next runs.
+    const fresh: (NormalizedArticle & { full_text?: string | null })[] = [...batch.values()]
+      .filter((a) => !known.has(a.url_hash))
+      .sort((x, y) =>
+        y.published_at.localeCompare(x.published_at) ||
+        (byId.get(x.source_id)?.tier ?? 3) - (byId.get(y.source_id)?.tier ?? 3))
+      .slice(0, env.maxArticlesPerRun());
 
     // 4. Full text, only for free sources that allow it
     const fullTextTargets = fresh.filter((a) => byId.get(a.source_id)?.full_text).slice(0, env.maxFullTextPerRun());

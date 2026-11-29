@@ -61,7 +61,11 @@ export default async function SourcesPage() {
           <li key={r.id}>
             {fmtDateTime(r.started_at, settings.language, settings.timezone)} · {r.new_articles} articles ·{" "}
             {r.new_stories} stories · {r.classified} classified
-            {r.error && <span className="text-red-600 dark:text-red-400"> · error: {r.error}</span>}
+            {r.error && (
+              <span className="text-red-600 dark:text-red-400">
+                {" "}· error: {/429|RESOURCE_EXHAUSTED/.test(r.error) ? "Gemini free-tier rate limit (retried next run)" : r.error.slice(0, 200)}
+              </span>
+            )}
             {!r.finished_at && !r.error && <span className="text-muted"> · running…</span>}
           </li>
         ))}
