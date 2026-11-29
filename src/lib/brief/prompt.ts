@@ -16,7 +16,7 @@ NON-NEGOTIABLE RULES
    if a story is an opinion piece, say whose opinion it is.
 5. If articles disagree on a fact, say so briefly ("X reports …, Y reports …").
 6. The "why it matters" line may give context and implications, but must not state new facts or numbers.
-7. Write in ${language}. Be concise and concrete. No hype, no emojis.`;
+7. Write in ${language}. Be concise and concrete. No hype, no emojis.${lang === "it" ? "\n   Use correct Italian spelling with accents (è, é, à, ò, ù, ì): never write \"e\" for \"è\" or \"unita\" for \"unità\"." : ""}`;
 }
 
 const itemSchema = (withWhy: boolean) => ({
