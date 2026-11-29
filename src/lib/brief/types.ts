@@ -20,6 +20,8 @@ export interface BriefItem {
   what: string;
   why: string | null;
   citations: Citation[];
+  /** All cited sources are paywalled: we only read their headline and feed abstract. */
+  headline_only?: boolean;
   single_source: boolean;
   is_opinion: boolean;
 }

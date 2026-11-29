@@ -13,6 +13,11 @@ const dict = {
   topStoriesCompact: { en: "Top stories", it: "Notizie principali" },
   whyItMatters: { en: "Why it matters", it: "Perché conta" },
   singleSource: { en: "Single source", it: "Fonte unica" },
+  headlineOnly: { en: "Headline only", it: "Basato sul titolo" },
+  headlineOnlyHint: {
+    en: "All sources are paywalled: this summary uses only their headline and feed abstract.",
+    it: "Tutte le fonti sono a pagamento: il riassunto usa solo titolo e abstract del feed.",
+  },
   opinion: { en: "Opinion", it: "Opinione" },
   paywall: { en: "paywall", it: "paywall" },
   concept: { en: "Concept of the day", it: "Concetto del giorno" },

@@ -64,3 +64,31 @@ describe("brief validation (no invented facts)", () => {
     expect(v.concept).toBeNull();
   });
 });
+
+import { dropUnsupportedSentences, unsupportedNumbers } from "@/lib/brief/validate";
+
+describe("numbers and dates must come from the sources", () => {
+  const src = "OPEC+ set to keep output steady in Q1. ECB cut rates to 2.25%; deal worth $1,500 million, up 3.4 percent.";
+  it("accepts numbers written differently (decimal comma, thousand separators)", () => {
+    expect(unsupportedNumbers("Tassi al 2,25% e operazione da 1.500 milioni, +3,4%.", src)).toEqual([]);
+  });
+  it("flags invented years and figures, allows small counts", () => {
+    expect(unsupportedNumbers("Quote invariate nel Q1 2026.", src)).toEqual(["2026"]);
+    expect(unsupportedNumbers("Tre banche, 2 fondi.", src)).toEqual([]);
+    expect(unsupportedNumbers("Rendimento al 4.1%.", src)).toEqual(["4.1"]);
+  });
+  it("drops only the sentence with the invented number", () => {
+    expect(dropUnsupportedSentences("OPEC+ conferma le quote nel Q1 2026. La BCE ha tagliato al 2,25%.", src))
+      .toBe("La BCE ha tagliato al 2,25%.");
+  });
+  it("removes an item whose summary is all invented numbers; marks paywall-only items", () => {
+    const ctx = new Map<number, StoryContext>([
+      [1, { id: 1, category: "markets", single_source: true, is_opinion: false,
+        citations: [{ ...cit(10), paywall: true }], source_text: src }],
+    ]);
+    const bad = validateBrief({ top: [{ story_id: 1, headline: "Oil", what: "Brent at 91 dollars.", article_ids: [10] }], sections: [] }, ctx, opts);
+    expect(bad.top).toEqual([]);
+    const ok = validateBrief({ top: [{ story_id: 1, headline: "OPEC+ holds", what: "Output steady in Q1.", article_ids: [10] }], sections: [] }, ctx, opts);
+    expect(ok.top[0].headline_only).toBe(true);
+  });
+});

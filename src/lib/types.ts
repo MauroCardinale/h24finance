@@ -7,6 +7,7 @@ export const CATEGORIES = [
   "tech_ai_business",
   "italy",
   "swiss_europe",
+  "geopolitics",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -19,6 +20,7 @@ export const CATEGORY_LABELS: Record<Category, { en: string; it: string }> = {
   tech_ai_business: { en: "Tech & AI business", it: "Tech & AI business" },
   italy: { en: "Italy", it: "Italia" },
   swiss_europe: { en: "Switzerland & Europe", it: "Svizzera & Europa" },
+  geopolitics: { en: "Geopolitics", it: "Geopolitica" },
 };
 
 export const IMPACT_REASONS = [

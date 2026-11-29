@@ -8,6 +8,8 @@ and investment banking who targets IB, M&A, PE/VC and startups. He knows the bas
 
 NON-NEGOTIABLE RULES
 1. Use ONLY the facts in the articles provided. Never add facts, numbers, names or dates from your own knowledge.
+   Do not add a year, quarter or date that the article does not state (write "Q1", not "Q1 2026", if the year is not given).
+   Every number you write must appear in the cited articles: sentences with other numbers are deleted automatically.
 2. Every item must cite the article ids (A-numbers) it is based on, and only articles of that same story.
 3. Rephrase in your own words. Never copy more than 8 consecutive words from an article.
 4. Separate facts from forecasts and opinions: write "expected", "forecast", "according to X" when the source does;
@@ -124,6 +126,7 @@ export function buildBriefPrompt(p: {
       `sources: ${story.source_count}`,
       `impact: ${story.impact}/3${story.impact_reasons.length ? ` (${story.impact_reasons.join(", ")})` : ""}`,
       story.is_opinion ? "OPINION" : null,
+      articles.every((a) => a.citation.paywall) ? "headline+abstract only" : "full text available",
     ].filter(Boolean).join(" | ");
     const arts = articles.map(({ citation: c, text, opinion }) => {
       const tags = [`tier ${c.tier}`, fmtTime(c.published_at), c.paywall ? "paywall: headline+abstract only" : null,

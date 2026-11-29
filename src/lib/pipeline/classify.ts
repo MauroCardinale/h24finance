@@ -59,6 +59,7 @@ Categories:
 - tech_ai_business: business of tech and AI (not product reviews)
 - italy: Italian economy/politics/companies when not better described above
 - swiss_europe: Swiss or European economy/companies when not better described above
+- geopolitics: wars, diplomacy, elections, sanctions, trade disputes, government crises (any country)
 Impact (0-3): 3 = central bank rate decision, major macro release, deal > USD 1bn, market-wide move;
 2 = significant for a sector or large company; 1 = notable; 0 = minor.
 is_opinion = true for editorials, columns, op-eds, commentary.

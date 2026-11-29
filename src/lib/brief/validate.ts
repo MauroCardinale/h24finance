@@ -10,6 +10,49 @@ export interface StoryContext {
   is_opinion: boolean;
   /** Articles of this story that were shown to the LLM. */
   citations: Citation[];
+  /** Titles + texts the LLM saw for this story: numbers and dates must come from here. */
+  source_text?: string;
+}
+
+/** Turns "1,000" / "1.000" into "1000" and "2,5" into "2.5" so different writing styles match. */
+function normNumber(raw: string): string {
+  let n = raw;
+  if (/^\d{1,3}([.,'\u2019 ]\d{3})+$/.test(n)) n = n.replace(/[.,'\u2019 ]/g, "");
+  else n = n.replace(",", ".");
+  n = n.replace(/^0+(?=\d)/, "");
+  return n.includes(".") ? n.replace(/\.?0+$/, "") : n;
+}
+
+/** All numbers in a text, normalized. */
+export function numbersIn(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\d+(?:[.,'\u2019]\d+)*(?:[.,]\d+)?/g)) out.push(normNumber(m[0]));
+  return out;
+}
+
+/**
+ * Numbers or years the model wrote that do not appear in the sources.
+ * Small whole numbers (1-12) are allowed: sources often write them as words ("two banks", "March").
+ */
+export function unsupportedNumbers(text: string, sourceText: string): string[] {
+  const allowed = new Set(numbersIn(sourceText));
+  return numbersIn(text).filter((n) => {
+    if (allowed.has(n)) return false;
+    if (/^\d+$/.test(n) && Number(n) >= 1 && Number(n) <= 12) return false;
+    return true;
+  });
+}
+
+/** Keeps only the sentences whose numbers and dates are all in the sources. */
+export function dropUnsupportedSentences(text: string, sourceText: string): string {
+  const sentences = text.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) ?? [text];
+  // the regex can split decimals like "2.5": glue back pieces that start with a digit
+  const merged: string[] = [];
+  for (const piece of sentences) {
+    if (merged.length && /^\d/.test(piece)) merged[merged.length - 1] += piece;
+    else merged.push(piece);
+  }
+  return merged.filter((s) => unsupportedNumbers(s, sourceText).length === 0).join("").trim();
 }
 
 /**
@@ -34,20 +77,25 @@ export function validateBrief(
     if (!it || typeof it.story_id !== "number") return null;
     const story = stories.get(it.story_id);
     if (!story || used.has(story.id)) return null;
-    const what = String(it.what ?? "").trim();
-    const headline = String(it.headline ?? "").trim();
-    if (!what || !headline) return null;
     const ids = Array.isArray(it.article_ids) ? it.article_ids : [];
     const citations = story.citations.filter((c) => ids.includes(c.article_id));
     if (citations.length === 0) return null;
+    const src = story.source_text ?? story.citations.map((c) => c.title).join("\n");
+    const check = (t: string) => dropUnsupportedSentences(t, src);
+    const what = check(String(it.what ?? "").trim());
+    let headline = String(it.headline ?? "").trim();
+    if (unsupportedNumbers(headline, src).length) headline = "";
+    if (!what || !headline) return null;
+    const why = it.why ? check(String(it.why).trim()) : "";
     used.add(story.id);
     return {
       story_id: story.id,
       category: story.category,
       headline: headline.slice(0, 200),
       what: what.slice(0, 700),
-      why: it.why ? String(it.why).trim().slice(0, 300) || null : null,
+      why: why.slice(0, 300) || null,
       citations,
+      headline_only: citations.every((c) => c.paywall),
       single_source: story.single_source,
       is_opinion: story.is_opinion,
     };

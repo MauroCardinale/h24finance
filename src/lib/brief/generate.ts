@@ -138,7 +138,7 @@ export async function generateBrief(opts: BriefOptions): Promise<{ id: number; c
   const citations = stories.length ? await loadCitations(stories.map((s) => s.id)) : new Map();
 
   const contexts = new Map<number, StoryContext>();
-  const promptStories = [];
+  const promptStories: { story: StoryRowLite; articles: { citation: Citation; text: string; opinion: boolean }[] }[] = [];
   for (const s of stories) {
     const arts = citations.get(s.id) ?? [];
     if (arts.length === 0) continue;
@@ -148,9 +148,14 @@ export async function generateBrief(opts: BriefOptions): Promise<{ id: number; c
       single_source: s.source_count <= 1,
       is_opinion: s.is_opinion || arts.every((a: { opinion: boolean }) => a.opinion),
       citations: arts.map((a: { citation: Citation }) => a.citation),
+      source_text: arts.map((a: { citation: Citation; text: string }) => `${a.citation.title}\n${a.text}`).join("\n"),
     });
     promptStories.push({ story: s, articles: arts });
   }
+  // Prefer stories we can read in full: +20% to stories with at least one free (non-paywall) source.
+  const readable = (p: { story: StoryRowLite; articles: { citation: Citation }[] }) =>
+    p.story.rank_score * (p.articles.some((a: { citation: Citation }) => !a.citation.paywall) ? 1.2 : 1);
+  promptStories.sort((a, b) => readable(b) - readable(a));
 
   const base: BriefContent = {
     version: 1,
