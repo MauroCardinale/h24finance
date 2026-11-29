@@ -5,7 +5,7 @@ Ogni frase del brief ha la sua fonte cliccabile: se l'IA cita un articolo che no
 
 **Fase 1 (questa versione)**
 
-- Raccolta automatica ogni 30 minuti da 26 fonti (`sources.yaml`), con fallback Google News per i siti senza feed
+- Raccolta automatica ogni 30 minuti da 39 fonti (`sources.yaml`), con fallback Google News per i siti senza feed
 - Deduplica: gli articoli sulla stessa notizia diventano una sola "storia" con N fonti
 - Classificazione in 8 categorie + tag (aziende, paesi, settori, temi) e ranking
 - Brief mattutino automatico (default 07:00 ora italiana, configurabile), con recap nel weekend
