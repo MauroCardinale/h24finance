@@ -68,6 +68,43 @@ sources:
     paywall: false
     full_text: true
 
+  - id: ap
+    name: AP News
+    feed_url: ""            # AP non ha feed RSS pubblici
+    fallback: "site:apnews.com business OR economy"
+    category: finance_intl
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: bbc-business
+    name: BBC Business
+    feed_url: https://feeds.bbci.co.uk/news/business/rss.xml
+    fallback: "site:bbc.com business"
+    category: finance_intl
+    tier: 2
+    language: en
+    paywall: false
+    full_text: true
+  - id: guardian-business
+    name: The Guardian Business
+    feed_url: https://www.theguardian.com/business/rss
+    fallback: "site:theguardian.com business"
+    category: finance_intl
+    tier: 2
+    language: en
+    paywall: false
+    full_text: true
+  - id: axios
+    name: Axios
+    feed_url: https://api.axios.com/feed/
+    fallback: "site:axios.com markets OR economy OR deals"
+    category: finance_intl
+    tier: 2
+    language: en
+    paywall: false
+    full_text: true
+
   # --- Italia ---
   - id: sole24ore
     name: Il Sole 24 Ore
@@ -93,6 +130,25 @@ sources:
     tier: 2
     language: it
     paywall: true
+
+  - id: ansa-economia
+    name: ANSA Economia
+    feed_url: https://www.ansa.it/sito/notizie/economia/economia_rss.xml
+    fallback: "site:ansa.it economia"
+    category: italy
+    tier: 1
+    language: it
+    paywall: false
+    full_text: true
+  - id: ilpost-economia
+    name: Il Post Economia
+    feed_url: https://www.ilpost.it/economia/feed/
+    fallback: "site:ilpost.it economia"
+    category: italy
+    tier: 2
+    language: it
+    paywall: false
+    full_text: true
 
   # --- Svizzera ed Europa ---
   - id: finews
@@ -120,6 +176,25 @@ sources:
     tier: 2
     language: de
     paywall: true
+
+  - id: euronews-business
+    name: Euronews Business
+    feed_url: https://www.euronews.com/rss?format=mrss&level=vertical&name=business
+    fallback: "site:euronews.com business"
+    category: swiss_europe
+    tier: 2
+    language: en
+    paywall: false
+    full_text: true
+  - id: swissinfo
+    name: Swissinfo
+    feed_url: ""            # feed non verificato: usiamo Google News
+    fallback: "site:swissinfo.ch business OR economy"
+    category: swiss_europe
+    tier: 2
+    language: en
+    paywall: false
+    full_text: true
 
   # --- Startup e VC ---
   - id: techcrunch
@@ -164,6 +239,34 @@ sources:
     category: startup_vc
     tier: 3
     language: it
+    paywall: false
+    full_text: true
+
+  - id: eu-startups
+    name: EU-Startups
+    feed_url: https://www.eu-startups.com/feed/
+    fallback: "site:eu-startups.com"
+    category: startup_vc
+    tier: 3
+    language: en
+    paywall: false
+    full_text: true
+  - id: tech-eu
+    name: Tech.eu
+    feed_url: https://tech.eu/feed/
+    fallback: "site:tech.eu"
+    category: startup_vc
+    tier: 3
+    language: en
+    paywall: false
+    full_text: true
+  - id: pitchbook
+    name: PitchBook News
+    feed_url: ""            # feed non verificato: usiamo Google News
+    fallback: "site:pitchbook.com news"
+    category: startup_vc
+    tier: 2
+    language: en
     paywall: false
     full_text: true
 
@@ -246,3 +349,21 @@ sources:
     tier: 1
     language: en
     paywall: false
+  - id: boe
+    name: Bank of England
+    feed_url: https://www.bankofengland.co.uk/rss/news
+    fallback: "site:bankofengland.co.uk news"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
+  - id: worldbank
+    name: World Bank
+    feed_url: ""            # feed non verificato: usiamo Google News
+    fallback: "site:worldbank.org news"
+    category: institutional
+    tier: 1
+    language: en
+    paywall: false
+    full_text: true
