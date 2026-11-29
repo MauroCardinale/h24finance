@@ -87,6 +87,15 @@ Genera una password lunga e casuale (almeno 32 caratteri, solo lettere e numeri)
 2. **Site URL**: incolla l'indirizzo Vercel (es. `https://h24finance-xxxx.vercel.app`).
 3. **Redirect URLs** → **Add URL**: `https://h24finance-xxxx.vercel.app/auth/callback` → Save.
 
+### 5b. Crea il tuo utente con password
+
+Il login via email di Supabase gratuito manda solo poche email all'ora, quindi conviene usare una password:
+
+1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**.
+2. Inserisci la tua email (la stessa di `ALLOWED_EMAILS`) e una password, spunta **Auto Confirm User** → **Create user**.
+   Se l'utente esiste già (da un tentativo con il link), aprilo → **Reset password** non serve: usa i tre puntini → **Send password recovery** oppure eliminalo e ricrealo.
+3. Nella pagina di login dell'app scegli **Password** ed entra.
+
 ### 6. Supabase: accendi le sveglie automatiche
 
 1. Supabase → **SQL Editor** → **New query**. Incolla queste due righe, sostituendo i valori, e premi **Run**:
