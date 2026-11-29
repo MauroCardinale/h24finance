@@ -50,8 +50,69 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   throw lastErr;
 }
 
+/**
+ * Google retires model versions over time ("model X is no longer available").
+ * When that happens we pick the newest available "flash-lite" (fast) or "flash" (smart) model
+ * automatically, so the app keeps working without code changes.
+ */
+const resolved: Partial<Record<"fast" | "smart", string>> = {};
+
+function isRetiredModelError(msg: string): boolean {
+  return /404|NOT_FOUND|no longer available|not found for API version|is not supported/i.test(msg);
+}
+
+function versionOf(name: string): number[] {
+  return (name.match(/gemini-([\d.]+)/)?.[1] ?? "0").split(".").map(Number);
+}
+
+export function pickNewest(names: string[], kind: "fast" | "smart"): string | null {
+  const re = kind === "fast" ? /^gemini-[\d.]+-flash-lite$/ : /^gemini-[\d.]+-flash$/;
+  const candidates = names.map((n) => n.replace(/^models\//, "")).filter((n) => re.test(n));
+  candidates.sort((a, b) => {
+    const va = versionOf(a), vb = versionOf(b);
+    for (let i = 0; i < Math.max(va.length, vb.length); i++) {
+      const d = (vb[i] ?? 0) - (va[i] ?? 0);
+      if (d) return d;
+    }
+    return 0;
+  });
+  return candidates[0] ?? null;
+}
+
+async function discoverModel(kind: "fast" | "smart", errorMsg: string): Promise<string | null> {
+  try {
+    const names: string[] = [];
+    const pager = await client().models.list({ config: { pageSize: 100 } });
+    for await (const m of pager) {
+      if (m.name && (!m.supportedActions || m.supportedActions.includes("generateContent"))) names.push(m.name);
+    }
+    const best = pickNewest(names, kind) ?? (kind === "fast" ? pickNewest(names, "smart") : null);
+    if (best) return best;
+  } catch {
+    // fall through to the hint in the error message
+  }
+  const hint = errorMsg.match(/use models\/(gemini-[\w.-]+)/i)?.[1];
+  return hint ?? null;
+}
+
+function currentModel(kind: "fast" | "smart"): string {
+  return resolved[kind] ?? (kind === "fast" ? env.fastModel() : env.smartModel());
+}
+
 export async function generateJson<T>(req: LlmJsonRequest): Promise<T> {
-  const model = req.model === "fast" ? env.fastModel() : env.smartModel();
+  try {
+    return await generateJsonWith<T>(req, currentModel(req.model));
+  } catch (err) {
+    const msg = String((err as Error)?.message ?? err);
+    if (!isRetiredModelError(msg)) throw err;
+    const replacement = await discoverModel(req.model, msg);
+    if (!replacement || replacement === currentModel(req.model)) throw err;
+    resolved[req.model] = replacement;
+    return generateJsonWith<T>(req, replacement);
+  }
+}
+
+async function generateJsonWith<T>(req: LlmJsonRequest, model: string): Promise<T> {
   try {
     const res = await withRetry(() =>
       client().models.generateContent({

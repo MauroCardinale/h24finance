@@ -21,9 +21,9 @@ export const env = {
       .filter(Boolean),
 
   /** Fast model: classification of stories. */
-  fastModel: () => process.env.LLM_FAST_MODEL || "gemini-2.5-flash-lite",
+  fastModel: () => process.env.LLM_FAST_MODEL?.trim() || "gemini-3.8-flash-lite",
   /** Capable model: briefs. */
-  smartModel: () => process.env.LLM_SMART_MODEL || "gemini-2.5-flash",
+  smartModel: () => process.env.LLM_SMART_MODEL?.trim() || "gemini-3.8-flash",
   embeddingModel: () => process.env.EMBEDDING_MODEL || "gemini-embedding-001",
 
   /** Cosine similarity above which two articles are the same story. */

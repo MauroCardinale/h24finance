@@ -8,3 +8,15 @@ describe("rate-limit handling", () => {
     expect(retryDelayMs("other error")).toBeNull();
   });
 });
+
+import { pickNewest } from "@/lib/llm";
+
+describe("model auto-selection", () => {
+  const names = ["models/gemini-2.5-flash", "models/gemini-3.8-flash", "models/gemini-3.8-flash-lite",
+    "models/gemini-3.10-flash", "models/gemini-3.8-pro", "models/gemini-3.8-flash-preview-tts"];
+  it("picks the newest plain flash / flash-lite model", () => {
+    expect(pickNewest(names, "smart")).toBe("gemini-3.10-flash");
+    expect(pickNewest(names, "fast")).toBe("gemini-3.8-flash-lite");
+    expect(pickNewest(["models/text-embedding"], "smart")).toBeNull();
+  });
+});
