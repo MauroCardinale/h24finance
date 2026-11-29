@@ -20,3 +20,13 @@ describe("model auto-selection", () => {
     expect(pickNewest(["models/text-embedding"], "smart")).toBeNull();
   });
 });
+
+import { rankedCandidates } from "@/lib/llm";
+
+describe("backup models when one is busy", () => {
+  it("orders same family newest first, then the other family", () => {
+    const names = ["models/gemini-3.8-flash", "models/gemini-3.5-flash", "models/gemini-3.8-flash-lite", "models/gemini-3.8-pro"];
+    expect(rankedCandidates(names, "smart")).toEqual(["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.8-flash-lite"]);
+    expect(rankedCandidates(names, "fast")[0]).toBe("gemini-3.8-flash-lite");
+  });
+});

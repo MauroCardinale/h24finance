@@ -39,8 +39,11 @@ export function OnDemandPanel({ defaultLanguage }: { defaultLanguage: Language }
         return;
       }
       if (!res.ok) {
+        const busy = /503|UNAVAILABLE|high demand/i.test(String(data.detail ?? ""));
         setError(
-          data.error === "rate_limited"
+          busy
+            ? lang === "it" ? "I modelli Gemini gratuiti sono sovraccarichi in questo momento. Riprova tra qualche minuto." : "Gemini's free models are overloaded right now. Try again in a few minutes."
+            : data.error === "rate_limited"
             ? lang === "it" ? "Limite del piano gratuito raggiunto: riprova tra un minuto." : "Free-tier limit reached: try again in a minute."
             : (lang === "it" ? "Errore nella generazione: " : "Generation failed: ") + (data.detail ?? data.error),
         );

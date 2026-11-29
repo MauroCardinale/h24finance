@@ -65,10 +65,8 @@ function versionOf(name: string): number[] {
   return (name.match(/gemini-([\d.]+)/)?.[1] ?? "0").split(".").map(Number);
 }
 
-export function pickNewest(names: string[], kind: "fast" | "smart"): string | null {
-  const re = kind === "fast" ? /^gemini-[\d.]+-flash-lite$/ : /^gemini-[\d.]+-flash$/;
-  const candidates = names.map((n) => n.replace(/^models\//, "")).filter((n) => re.test(n));
-  candidates.sort((a, b) => {
+function sortByVersionDesc(names: string[]): string[] {
+  return [...names].sort((a, b) => {
     const va = versionOf(a), vb = versionOf(b);
     for (let i = 0; i < Math.max(va.length, vb.length); i++) {
       const d = (vb[i] ?? 0) - (va[i] ?? 0);
@@ -76,17 +74,39 @@ export function pickNewest(names: string[], kind: "fast" | "smart"): string | nu
     }
     return 0;
   });
-  return candidates[0] ?? null;
+}
+
+const FLASH = /^gemini-[\d.]+-flash$/;
+const FLASH_LITE = /^gemini-[\d.]+-flash-lite$/;
+
+/** All usable models for a task, best first: same family newest→oldest, then the other family. */
+export function rankedCandidates(names: string[], kind: "fast" | "smart"): string[] {
+  const clean = names.map((n) => n.replace(/^models\//, ""));
+  const lite = sortByVersionDesc(clean.filter((n) => FLASH_LITE.test(n)));
+  const flash = sortByVersionDesc(clean.filter((n) => FLASH.test(n)));
+  return kind === "fast" ? [...lite, ...flash] : [...flash, ...lite];
+}
+
+export function pickNewest(names: string[], kind: "fast" | "smart"): string | null {
+  const clean = names.map((n) => n.replace(/^models\//, ""));
+  return sortByVersionDesc(clean.filter((n) => (kind === "fast" ? FLASH_LITE : FLASH).test(n)))[0] ?? null;
+}
+
+let modelNames: string[] | null = null;
+async function listModelNames(): Promise<string[]> {
+  if (modelNames) return modelNames;
+  const names: string[] = [];
+  const pager = await client().models.list({ config: { pageSize: 100 } });
+  for await (const m of pager) {
+    if (m.name && (!m.supportedActions || m.supportedActions.includes("generateContent"))) names.push(m.name);
+  }
+  modelNames = names;
+  return names;
 }
 
 async function discoverModel(kind: "fast" | "smart", errorMsg: string): Promise<string | null> {
   try {
-    const names: string[] = [];
-    const pager = await client().models.list({ config: { pageSize: 100 } });
-    for await (const m of pager) {
-      if (m.name && (!m.supportedActions || m.supportedActions.includes("generateContent"))) names.push(m.name);
-    }
-    const best = pickNewest(names, kind) ?? (kind === "fast" ? pickNewest(names, "smart") : null);
+    const best = rankedCandidates(await listModelNames(), kind)[0];
     if (best) return best;
   } catch {
     // fall through to the hint in the error message
@@ -111,17 +131,44 @@ export async function activeModel(kind: "fast" | "smart"): Promise<string> {
   return currentModel(kind);
 }
 
+function isOverloadedError(msg: string): boolean {
+  return /503|UNAVAILABLE|overloaded|high demand|429|RESOURCE_EXHAUSTED/i.test(msg);
+}
+
 export async function generateJson<T>(req: LlmJsonRequest): Promise<T> {
   const model = await currentModel(req.model);
   try {
     return await generateJsonWith<T>(req, model);
   } catch (err) {
     const msg = String((err as Error)?.message ?? err);
-    if (!isRetiredModelError(msg)) throw err;
-    const replacement = await discoverModel(req.model, msg);
-    if (!replacement || replacement === model) throw err;
-    resolved[req.model] = replacement;
-    return generateJsonWith<T>(req, replacement);
+
+    // Model retired: switch permanently to the newest available one.
+    if (isRetiredModelError(msg) && !isOverloadedError(msg)) {
+      const replacement = await discoverModel(req.model, msg);
+      if (!replacement || replacement === model) throw err;
+      resolved[req.model] = replacement;
+      return generateJsonWith<T>(req, replacement);
+    }
+
+    // Model busy ("high demand") or its free quota used up: try up to 2 other models for this request.
+    if (isOverloadedError(msg)) {
+      let backups: string[] = [];
+      try {
+        backups = rankedCandidates(await listModelNames(), req.model).filter((m) => m !== model).slice(0, 2);
+      } catch {
+        backups = [];
+      }
+      let lastErr = err;
+      for (const backup of backups) {
+        try {
+          return await generateJsonWith<T>(req, backup);
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr;
+    }
+    throw err;
   }
 }
 
