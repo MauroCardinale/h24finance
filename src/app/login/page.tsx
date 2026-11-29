@@ -9,9 +9,15 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("error");
-    if (code === "not_allowed") setError("This email is not allowed. Add it to ALLOWED_EMAILS.");
-    if (code === "link") setError("The sign-in link expired or was already used. Request a new one.");
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("error");
+    const reason = params.get("reason");
+    if (code === "not_allowed") setError("This email is not allowed. Add it to ALLOWED_EMAILS in Vercel, then Redeploy.");
+    if (code === "link")
+      setError(
+        "The sign-in link did not work. Request a new one and open it in this same browser." +
+          (reason ? ` (Details: ${reason})` : ""),
+      );
   }, []);
 
   async function submit(e: React.FormEvent) {
