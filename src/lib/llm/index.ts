@@ -127,72 +127,94 @@ async function currentModel(kind: "fast" | "smart"): Promise<string> {
 }
 
 /** The model actually in use (for the brief's footer and the usage log). */
+const lastUsed: Partial<Record<"fast" | "smart", string>> = {};
 export async function activeModel(kind: "fast" | "smart"): Promise<string> {
-  return currentModel(kind);
+  return lastUsed[kind] ?? currentModel(kind);
 }
 
 function isOverloadedError(msg: string): boolean {
-  return /503|UNAVAILABLE|overloaded|high demand|429|RESOURCE_EXHAUSTED/i.test(msg);
+  return /503|UNAVAILABLE|overloaded|high demand|429|RESOURCE_EXHAUSTED|timed? ?out|abort|deadline/i.test(msg);
+}
+
+/** Known model names, used when the model list can't be read. Unknown ones just get skipped. */
+const STATIC_CANDIDATES = {
+  smart: ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.8-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"],
+  fast: ["gemini-3.8-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-flash-latest"],
+} as const;
+
+/** Models that were busy recently: skipped for 10 minutes so we don't wait on them again. */
+const busyUntil = new Map<string, number>();
+const BUSY_MS = 10 * 60_000;
+/** Max time for one AI call, and for the whole request including backups. */
+const CALL_TIMEOUT_MS = { fast: 45_000, smart: 60_000 } as const;
+const TOTAL_BUDGET_MS = 170_000;
+
+/** Order to try models in: the preferred one, then the others; recently busy ones go last. */
+export function tryOrder(preferred: string, candidates: string[], busy: (m: string) => boolean): string[] {
+  const all = [...new Set([preferred, ...candidates])];
+  return [...all.filter((m) => !busy(m)), ...all.filter((m) => busy(m))];
 }
 
 export async function generateJson<T>(req: LlmJsonRequest): Promise<T> {
-  const model = await currentModel(req.model);
+  const preferred = await currentModel(req.model);
+  let listed: string[] = [];
   try {
-    return await generateJsonWith<T>(req, model);
-  } catch (err) {
-    const msg = String((err as Error)?.message ?? err);
-
-    // Model retired: switch permanently to the newest available one.
-    if (isRetiredModelError(msg) && !isOverloadedError(msg)) {
-      const replacement = await discoverModel(req.model, msg);
-      if (!replacement || replacement === model) throw err;
-      resolved[req.model] = replacement;
-      return generateJsonWith<T>(req, replacement);
-    }
-
-    // Model busy ("high demand") or its free quota used up: try up to 2 other models for this request.
-    if (isOverloadedError(msg)) {
-      let backups: string[] = [];
-      try {
-        backups = rankedCandidates(await listModelNames(), req.model).filter((m) => m !== model).slice(0, 2);
-      } catch {
-        backups = [];
-      }
-      let lastErr = err;
-      for (const backup of backups) {
-        try {
-          return await generateJsonWith<T>(req, backup);
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-      throw lastErr;
-    }
-    throw err;
+    listed = rankedCandidates(await listModelNames(), req.model);
+  } catch {
+    listed = [];
   }
+  const now = Date.now();
+  const order = tryOrder(preferred, [...listed, ...STATIC_CANDIDATES[req.model]], (m) => (busyUntil.get(m) ?? 0) > now).slice(0, 6);
+
+  const started = Date.now();
+  let lastErr: unknown = new Error("No Gemini model available");
+  let preferredRetired = false;
+  for (const model of order) {
+    const left = TOTAL_BUDGET_MS - (Date.now() - started);
+    if (left < 15_000) break;
+    try {
+      const out = await generateJsonWith<T>(req, model, Math.min(CALL_TIMEOUT_MS[req.model], left));
+      if (preferredRetired) resolved[req.model] = model; // switch for good
+      lastUsed[req.model] = model;
+      return out;
+    } catch (err) {
+      lastErr = err;
+      const msg = String((err as Error)?.message ?? err);
+      if (isOverloadedError(msg)) {
+        busyUntil.set(model, Date.now() + BUSY_MS);
+        continue;
+      }
+      if (isRetiredModelError(msg)) {
+        if (model === preferred) preferredRetired = true;
+        continue;
+      }
+      throw err; // a real error (bad prompt, bad key…): no point trying other models
+    }
+  }
+  throw lastErr;
 }
 
 /** Models that rejected the thinking setting: we stop sending it to them. */
 const noThinking = new Set<string>();
 
-async function generateJsonWith<T>(req: LlmJsonRequest, model: string): Promise<T> {
+async function generateJsonWith<T>(req: LlmJsonRequest, model: string, timeoutMs: number): Promise<T> {
   const call = (withThinking: boolean) =>
-    withRetry(() =>
-      client().models.generateContent({
-        model,
-        contents: req.prompt,
-        config: {
-          systemInstruction: req.system,
-          responseMimeType: "application/json",
-          responseJsonSchema: req.schema,
-          temperature: req.temperature ?? 0.2,
-          // Little "thinking": our tasks are summarising given text, and it keeps answers fast.
-          ...(withThinking
-            ? { thinkingConfig: { thinkingLevel: (req.model === "fast" ? "MINIMAL" : "LOW") as ThinkingLevel } }
-            : {}),
-        },
-      }),
-    );
+    client().models.generateContent({
+      model,
+      contents: req.prompt,
+      config: {
+        httpOptions: { timeout: timeoutMs },
+        abortSignal: AbortSignal.timeout(timeoutMs + 2_000),
+        systemInstruction: req.system,
+        responseMimeType: "application/json",
+        responseJsonSchema: req.schema,
+        temperature: req.temperature ?? 0.2,
+        // Little "thinking": our tasks are summarising given text, and it keeps answers fast.
+        ...(withThinking
+          ? { thinkingConfig: { thinkingLevel: (req.model === "fast" ? "MINIMAL" : "LOW") as ThinkingLevel } }
+          : {}),
+      },
+    });
   try {
     let res;
     try {

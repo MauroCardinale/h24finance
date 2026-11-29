@@ -30,3 +30,12 @@ describe("backup models when one is busy", () => {
     expect(rankedCandidates(names, "fast")[0]).toBe("gemini-3.8-flash-lite");
   });
 });
+
+import { tryOrder } from "@/lib/llm";
+
+describe("busy models are tried last", () => {
+  it("keeps the preferred model first unless it was busy recently", () => {
+    expect(tryOrder("a", ["a", "b", "c"], () => false)).toEqual(["a", "b", "c"]);
+    expect(tryOrder("a", ["b", "c", "b"], (m) => m === "a")).toEqual(["b", "c", "a"]);
+  });
+});
